@@ -48,14 +48,21 @@ export default async function handler(req,res) {
     return res.status(status).json({error:status===404?'Token not found on the Solana network in CoinGecko data.':status===401||status===403?'CoinGecko rejected the key or this endpoint is not enabled for the API plan.':'Could not retrieve token data. Check endpoint access and rate limits.'});
   }
   const tp=tr.status==='fulfilled'?tr.value:{}, ip=ir.status==='fulfilled'?ir.value:{}, pp=pr.status==='fulfilled'?pr.value:{}, hp=hr.status==='fulfilled'?hr.value:{}, xp=xr.status==='fulfilled'?xr.value:{};
-  const t=attrs(tp), i=attrs(ip), pools=(pp.data||tp.included||[]).map(x=>({...x.attributes,id:x.id})), holders=(hp.data||[]).map(x=>({...x.attributes,id:x.id})), trades=xp.data||[], pool=pools[0]||{};
+  const t=attrs(tp), i=attrs(ip);
+  const poolRows=Array.isArray(pp.data)?pp.data:(Array.isArray(tp.included)?tp.included:[]);
+  const holderRows=Array.isArray(hp.data)?hp.data:[];
+  const tradeRows=Array.isArray(xp.data)?xp.data:[];
+  const pools=poolRows.map(x=>({...x.attributes,id:x.id}));
+  const holders=holderRows.map(x=>({...x.attributes,id:x.id}));
+  const trades=tradeRows;
+  const pool=pools[0]||{};
   const r={
     address,network,source:'CoinGecko / GeckoTerminal',fetchedAt:new Date().toISOString(),mode:'live',
     token:{name:t.name||i.name||t.base_token_name||'Unknown token',symbol:t.symbol||i.symbol||t.base_token_symbol||'—',image:i.image?.large||i.image?.small||i.image_url||null,description:i.description||null},
     market:{priceUsd:num(t.price_usd??t.price),marketCapUsd:num(t.market_cap_usd),fdvUsd:num(t.fdv_usd),volume24hUsd:num(t.volume_24h_usd),priceChange24h:num(t.price_change_percentage_24h),liquidityUsd:num(pool.reserve_in_usd??pool.liquidity_usd),poolName:pool.name||pool.pool_name||null,poolAddress:pool.address||null,poolCreatedAt:pool.pool_created_at||null,poolCount:pools.length},
-    holders:{available:hr.status==='fulfilled'&&holders.length>0,count:num(hp.meta?.total)??(holders.length||null),items:holders.slice(0,10).map(x=>({address:x.address||x.owner||x.id,percentage:num(x.percentage??x.share_percentage??x.total_supply_percentage)}))},
-    trades:{available:xr.status==='fulfilled',count:trades.length,items:trades.slice(0,20).map(x=>({type:x.attributes?.kind||x.attributes?.tx_type||'trade',timestamp:x.attributes?.block_timestamp||null,amountUsd:num(x.attributes?.volume_in_usd)}))},
-    availability:{token:tr.status==='fulfilled',info:ir.status==='fulfilled',pools:pr.status==='fulfilled',holders:hr.status==='fulfilled',trades:xr.status==='fulfilled'}
+    holders:{available:hr.status==='fulfilled'&&Array.isArray(hp.data)&&holders.length>0,count:num(hp.meta?.total)??(holders.length||null),items:holders.slice(0,10).map(x=>({address:x.address||x.owner||x.id,percentage:num(x.percentage??x.share_percentage??x.total_supply_percentage)}))},
+    trades:{available:xr.status==='fulfilled'&&Array.isArray(xp.data),count:trades.length,items:trades.slice(0,20).map(x=>({type:x.attributes?.kind||x.attributes?.tx_type||'trade',timestamp:x.attributes?.block_timestamp||null,amountUsd:num(x.attributes?.volume_in_usd)}))},
+    availability:{token:tr.status==='fulfilled',info:ir.status==='fulfilled',pools:pr.status==='fulfilled',holders:hr.status==='fulfilled'&&Array.isArray(hp.data),trades:xr.status==='fulfilled'&&Array.isArray(xp.data)}
   };
   r.signals=signals(r); cache.set(address,{at:Date.now(),data:r}); return res.status(200).json(r);
  } catch (error) {
