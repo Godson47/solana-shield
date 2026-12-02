@@ -20,8 +20,11 @@ function App(){
   if(!valid(clean)){setError('Enter a valid Solana mint address (base58, usually 32–44 characters).');return;}
   setLoading(true);
   try{
-   const response=await fetch('/api/scan/'+encodeURIComponent(clean)); const data=await response.json();
-   if(!response.ok) throw new Error(data.error||'Scan could not be completed.');
+   const response=await fetch('/api/scan/'+encodeURIComponent(clean));
+   const raw=await response.text();
+   let data={};
+   try { data=raw?JSON.parse(raw):{}; } catch { throw new Error(`The server returned an unexpected response (HTTP ${response.status}). The scan service may need a redeploy; please retry shortly.`); }
+   if(!response.ok) throw new Error(data.error||`Scan could not be completed (HTTP ${response.status}).`);
    setResult(data); setHistory(old=>[{address:clean,name:data.token?.name||'Unknown token',symbol:data.token?.symbol||'—',at:new Date().toISOString(),mode:'live'},...old.filter(x=>x.address!==clean)].slice(0,6));
   }catch(e){setError(e.message||'Unable to complete scan.');}finally{setLoading(false);}
  }
