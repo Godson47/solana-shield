@@ -25,6 +25,7 @@ function signals(r) {
   return out;
 }
 export default async function handler(req,res) {
+ try {
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
@@ -57,4 +58,8 @@ export default async function handler(req,res) {
     availability:{token:tr.status==='fulfilled',info:ir.status==='fulfilled',pools:pr.status==='fulfilled',holders:hr.status==='fulfilled',trades:xr.status==='fulfilled'}
   };
   r.signals=signals(r); cache.set(address,{at:Date.now(),data:r}); return res.status(200).json(r);
+ } catch (error) {
+  console.error('solana_shield_scan_handler_error', error);
+  if (!res.headersSent) return res.status(500).json({error:'Unexpected server error while scanning. Please retry. If the problem continues, check the deployment logs.'});
+ }
 }
