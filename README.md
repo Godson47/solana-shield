@@ -15,9 +15,7 @@ Solana Shield surfaces observable market and on-chain signals with source contex
 - Local recent-scan history and an explicit demo fixture marked **DEMO DATA — not live**.
 - No wallet connection, transaction signing, trading, or private-key collection.
 
-## Security
 
-**Never commit API credentials.** The key visible in the original setup screenshot should be considered compromised; revoke it and create a replacement. Configure COINGECKO_API_KEY only as an encrypted environment variable in your deployment provider or in a private local .env file. Never paste a key into source code, chat, or a browser form.
 
 The repository intentionally contains .env.example, not .env. The .gitignore excludes .env* except .env.example.
 
@@ -28,7 +26,6 @@ Requirements: Node.js 20+ (Node 22 LTS recommended).
 ```bash
 npm install
 cp .env.example .env
-# Edit .env privately and set COINGECKO_API_KEY to your rotated key.
 npm run dev
 ```
 
@@ -56,7 +53,6 @@ These are disclosed heuristics, not an audited security model. No single metric 
 
 ## Hackathon readiness checklist
 
-- [ ] Rotate the exposed API key and configure the replacement only as a server-side secret.
 - [ ] Confirm live API access and plan permissions.
 - [ ] Test known tokens and sparse-data tokens; verify unknown/error states.
 - [ ] Run the production build and tests.
